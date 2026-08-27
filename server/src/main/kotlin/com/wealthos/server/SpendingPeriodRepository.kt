@@ -69,11 +69,11 @@ class SpendingPeriodRepository {
 
     fun add(period: SpendingPeriod): Int = transaction {
         val pId = SpendingPeriods.insert {
-            it[externalId] = period.id
-            it[name] = period.name
-            it[startDate] = period.startDate
-            it[endDate] = period.endDate
-            it[createdAt] = period.createdAt
+            it[SpendingPeriods.externalId] = period.id
+            it[SpendingPeriods.name] = period.name
+            it[SpendingPeriods.startDate] = period.startDate
+            it[SpendingPeriods.endDate] = period.endDate
+            it[SpendingPeriods.createdAt] = period.createdAt
         }[SpendingPeriods.id]
         
         saveEntries(pId, period.entries)
@@ -82,14 +82,14 @@ class SpendingPeriodRepository {
 
     fun update(id: Int, period: SpendingPeriod): Boolean = transaction {
         val updated = SpendingPeriods.update({ SpendingPeriods.id eq id }) {
-            it[externalId] = period.id
-            it[name] = period.name
-            it[startDate] = period.startDate
-            it[endDate] = period.endDate
+            it[SpendingPeriods.externalId] = period.id
+            it[SpendingPeriods.name] = period.name
+            it[SpendingPeriods.startDate] = period.startDate
+            it[SpendingPeriods.endDate] = period.endDate
         } > 0
         
         if (updated) {
-            PeriodEntries.deleteWhere { periodId eq id }
+            PeriodEntries.deleteWhere { PeriodEntries.periodId eq id }
             saveEntries(id, period.entries)
         }
         updated
@@ -99,9 +99,9 @@ class SpendingPeriodRepository {
         entries.forEach { entry ->
             val catId = getOrCreateCategory(entry.categoryName, entry.bucket)
             PeriodEntries.insert {
-                it[periodId] = pId
-                it[categoryId] = catId
-                it[amount] = entry.amount
+                it[PeriodEntries.periodId] = pId
+                it[PeriodEntries.categoryId] = catId
+                it[PeriodEntries.amount] = entry.amount
             }
         }
     }

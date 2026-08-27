@@ -41,7 +41,8 @@ class ApplicationTest {
     fun testHealth() = wealthOsTestApplication {
         val response = client.get("/health")
         assertEquals(HttpStatusCode.OK, response.status)
-        assertEquals("{\"status\":\"UP\"}", response.bodyAsText())
+        val body = Json.decodeFromString<JsonObject>(response.bodyAsText())
+        assertEquals("UP", body["status"]?.jsonPrimitive?.content)
     }
 
     @Test
