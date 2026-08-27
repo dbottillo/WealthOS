@@ -24,11 +24,11 @@ data class SpendingPeriod(
     
     val totalNeeds: Double get() = entries.filter { it.bucket == "NEED" }.sumOf { it.amount }
     
-    val totalWants: Double get() = entries.filter { it.bucket == "WANT" }.sumOf { it.amount }
+    val totalWants: Double get() = entries.filter { it.bucket == "WANT" || it.bucket == "UNCATEGORIZED" }.sumOf { it.amount }
         
     val totalSavings: Double get() = entries.filter { it.bucket == "SAVING" }.sumOf { it.amount }
     
-    val totalSpending: Double get() = totalNeeds + totalWants + totalSavings
+    val totalSpending: Double get() = entries.filter { it.bucket != "INCOME" }.sumOf { it.amount }
     
     val balance: Double get() = totalIncome - totalSpending
     
