@@ -114,6 +114,18 @@ Instead of traditional port forwarding or VPNs, WealthOS uses a `cloudflared` si
    docker compose up -d
    ```
 
+### Updating the Server (Production)
+
+When changes are pushed to the `main` branch, GitHub Actions automatically builds and publishes updated Docker images to GHCR (`ghcr.io/dbottillo/wealthos-server:latest` and `ghcr.io/dbottillo/wealthos-web:latest`).
+
+To update your deployed server to the latest version:
+
+```bash
+cd wealthos
+docker compose pull
+docker compose up -d
+```
+
 ## Security & Authentication
 Since the app is exposed to the internet, it is **highly recommended** to use **Cloudflare Access** (Zero Trust) to protect the `wealthos` subdomain. This allows you to restrict access to specific email addresses (using One-Time PINs or Google/GitHub login) without modifying the application code.
 
