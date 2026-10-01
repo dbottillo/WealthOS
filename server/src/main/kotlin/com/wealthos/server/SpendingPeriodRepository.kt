@@ -5,6 +5,7 @@ import com.wealthos.common.SpendingEntry
 import com.wealthos.common.CategoryDto
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.notInList
 import org.jetbrains.exposed.sql.transactions.transaction
 
 class SpendingPeriodRepository {
@@ -131,5 +132,16 @@ class SpendingPeriodRepository {
         Categories.update({ Categories.id eq categoryId }) {
             it[Categories.bucket] = bucket
         } > 0
+    }
+
+    fun cleanupOrphanCategories(): Int = transaction {
+        val usedCategoryIds = PeriodEntries.selectAll()
+            .map { it[PeriodEntries.categoryId] }
+            .distinct()
+        if (usedCategoryIds.isEmpty()) {
+            0
+        } else {
+            Categories.deleteWhere { Categories.id notInList usedCategoryIds }
+        }
     }
 }

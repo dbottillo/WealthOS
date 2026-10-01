@@ -175,4 +175,41 @@ class ApplicationTest {
         val updatedCat = Json.decodeFromString<JsonArray>(categoriesResponse2.bodyAsText()).find { it.jsonObject["id"]?.jsonPrimitive?.int == catId }
         assertEquals("WANT", updatedCat?.jsonObject["bucket"]?.jsonPrimitive?.content)
     }
+
+    @Test
+    fun testCleanupOrphanCategories() = wealthOsTestApplication {
+        val client = createClient {
+            install(ContentNegotiation) {
+                json()
+            }
+        }
+
+        val period = SpendingPeriod(
+            name = "Period 1",
+            startDate = LocalDate(2026, 1, 1),
+            endDate = LocalDate(2026, 1, 31),
+            createdAt = Clock.System.now(),
+            entries = listOf(SpendingEntry("ValidCategory", 100.0, "NEED"))
+        )
+        val postResponse = client.post("/api/periods") {
+            contentType(ContentType.Application.Json)
+            setBody(period)
+        }
+        val id = Json.decodeFromString<JsonObject>(postResponse.bodyAsText())["id"]?.jsonPrimitive?.int ?: -1
+
+        // Update period replacing ValidCategory with AnotherCategory
+        val updatedPeriod = period.copy(entries = listOf(SpendingEntry("AnotherCategory", 200.0, "WANT")))
+        client.put("/api/periods/$id") {
+            contentType(ContentType.Application.Json)
+            setBody(updatedPeriod)
+        }
+
+        // ValidCategory is now an orphan; cleanup should remove it
+        val cleaned = repository.cleanupOrphanCategories()
+        assertEquals(1, cleaned)
+
+        val categories = repository.getAllCategories()
+        assertEquals(1, categories.size)
+        assertEquals("AnotherCategory", categories[0].name)
+    }
 }

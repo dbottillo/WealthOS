@@ -63,27 +63,38 @@ class NotionMigrationService(
             nextCursor = response["next_cursor"]?.jsonPrimitive?.contentOrNull
         }
         println("Migration finished. Total items processed: $totalProcessed")
+        val cleaned = repository.cleanupOrphanCategories()
+        println("Cleaned up $cleaned orphan categories from database.")
     }
 
-    private fun mapPageToSpendingPeriod(id: String, properties: JsonObject): SpendingPeriod {
+    internal fun mapPageToSpendingPeriod(id: String, properties: JsonObject): SpendingPeriod {
         fun getTitle(name: String): String = properties[name]?.jsonObject?.get("title")?.jsonArray?.firstOrNull()?.jsonObject?.get("plain_text")?.jsonPrimitive?.content ?: "Unknown"
         fun getDateStart(name: String): String = properties[name]?.jsonObject?.get("date")?.jsonObject?.get("start")?.jsonPrimitive?.content ?: "1970-01-01"
         fun getDateEnd(name: String): String = properties[name]?.jsonObject?.get("date")?.jsonObject?.get("end")?.jsonPrimitive?.content ?: "1970-01-01"
         fun getCreatedTime(name: String): String = properties[name]?.jsonObject?.get("created_time")?.jsonPrimitive?.content ?: "1970-01-01T00:00:00Z"
 
         val summaryColumns = setOf(
-            "Name", "Period", "Created time", "Money in", "Money out", "Balance", "Spending", "Total", "Total Outgoings"
+            "name", "period", "created time", "created_time",
+            "money in", "money out", "in", "out",
+            "balance", "spending", "total spending", "total outgoings", "total",
+            "needs", "total needs", "wants", "total wants",
+            "savings", "total savings", "save",
+            "diff", "net"
         )
 
         val entries = mutableListOf<SpendingEntry>()
         
         properties.forEach { (name, value) ->
-            if (name !in summaryColumns) {
+            val normalizedName = name.trim().lowercase()
+            val isSummaryColumn = normalizedName in summaryColumns || normalizedName.startsWith("%")
+            if (!isSummaryColumn) {
                 val type = value.jsonObject["type"]?.jsonPrimitive?.content
-                val amount = when (type) {
-                    "number" -> value.jsonObject["number"]?.jsonPrimitive?.doubleOrNull ?: 0.0
-                    "formula" -> value.jsonObject["formula"]?.jsonObject?.get("number")?.jsonPrimitive?.doubleOrNull ?: 0.0
-                    else -> 0.0
+                // Only import user-entered number properties as expense categories;
+                // formulas, rollups, and other computed properties must be ignored.
+                val amount = if (type == "number") {
+                    value.jsonObject["number"]?.jsonPrimitive?.doubleOrNull ?: 0.0
+                } else {
+                    0.0
                 }
                 if (amount != 0.0) {
                     val bucket = defaultBucketForCategory(name)
@@ -102,9 +113,9 @@ class NotionMigrationService(
         )
     }
 
-    private fun defaultBucketForCategory(name: String): String = when (name.lowercase()) {
+    private fun defaultBucketForCategory(name: String): String = when (name.trim().lowercase()) {
         "salary", "other income", "fabio contributions", "partner contributions" -> "INCOME"
-        "mortgage", "bills", "groceries", "transport", "personal care", "dentist", "optician", "expenses" -> "NEED"
+        "mortgage", "bills", "groceries", "transport", "personal care", "dentist", "optician", "expenses", "family" -> "NEED"
         "savings", "investment", "sipp" -> "SAVING"
         else -> "WANT"
     }

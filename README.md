@@ -126,6 +126,11 @@ docker compose pull
 docker compose up -d
 ```
 
+> **Troubleshooting (`denied: denied` error)**: If `docker compose pull` fails with `denied: denied` on public GHCR images, clear stale cached credentials on your server:
+> ```bash
+> docker logout ghcr.io
+> ```
+
 ## Security & Authentication
 Since the app is exposed to the internet, it is **highly recommended** to use **Cloudflare Access** (Zero Trust) to protect the `wealthos` subdomain. This allows you to restrict access to specific email addresses (using One-Time PINs or Google/GitHub login) without modifying the application code.
 
