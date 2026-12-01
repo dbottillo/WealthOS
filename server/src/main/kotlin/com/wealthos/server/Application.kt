@@ -82,9 +82,9 @@ fun Application.module(repository: SpendingPeriodRepository) {
                 return@post
             }
             try {
-                NotionMigrationService(apiKey, databaseId, repository).migrate()
-                println("Migration successful")
-                call.respond(io.ktor.http.HttpStatusCode.OK, "Migration successful")
+                val summary = NotionMigrationService(apiKey, databaseId, repository).migrate()
+                println("Migration successful: $summary")
+                call.respond(io.ktor.http.HttpStatusCode.OK, summary)
             } catch (e: Exception) {
                 println("ERROR: Migration failed: ${e.message}")
                 e.printStackTrace()

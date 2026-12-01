@@ -1,6 +1,7 @@
 package com.wealthos.server
 
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -57,12 +58,27 @@ class NotionMigrationServiceTest {
                 put("type", "number")
                 put("number", 800.0)
             }
+            putJsonObject("Savings") {
+                put("type", "number")
+                put("number", 370.0)
+            }
+            putJsonObject("Investment") {
+                put("type", "number")
+                put("number", 61.0)
+            }
             putJsonObject("SIPP") {
                 put("type", "number")
                 put("number", 83.0)
             }
 
             // Notion summary & formula columns that MUST be ignored
+            putJsonObject("Total savings") {
+                put("type", "formula")
+                putJsonObject("formula") {
+                    put("type", "number")
+                    put("number", 514.0)
+                }
+            }
             putJsonObject("Out") {
                 put("type", "formula")
                 putJsonObject("formula") {
@@ -127,8 +143,8 @@ class NotionMigrationServiceTest {
         assertEquals(LocalDate(2026, 8, 26), period.startDate)
         assertEquals(LocalDate(2026, 9, 24), period.endDate)
 
-        // Only the 6 real categories should be present
-        assertEquals(6, period.entries.size)
+        // Only the 8 real categories should be present
+        assertEquals(8, period.entries.size)
 
         val entryNames = period.entries.map { it.categoryName }.toSet()
         assertTrue("Salary" in entryNames)
@@ -136,12 +152,15 @@ class NotionMigrationServiceTest {
         assertTrue("Groceries" in entryNames)
         assertTrue("Family" in entryNames)
         assertTrue("Eating out" in entryNames)
+        assertTrue("Savings" in entryNames)
+        assertTrue("Investment" in entryNames)
         assertTrue("SIPP" in entryNames)
 
         // Ensure formulas are not in entries
         assertTrue("Out" !in entryNames)
         assertTrue("Money Out" !in entryNames)
         assertTrue("Total Spending" !in entryNames)
+        assertTrue("Total savings" !in entryNames)
         assertTrue("Needs" !in entryNames)
         assertTrue("Wants" !in entryNames)
 
@@ -149,7 +168,39 @@ class NotionMigrationServiceTest {
         assertEquals(5735.0, period.totalIncome)
         assertEquals(2001.0, period.totalNeeds) // 1142 + 576 + 283
         assertEquals(800.0, period.totalWants)  // 800
-        assertEquals(83.0, period.totalSavings) // 83
-        assertEquals(2884.0, period.totalSpending) // 2001 + 800 + 83
+        assertEquals(514.0, period.totalSavings) // 370 + 61 + 83
+        assertEquals(3315.0, period.totalSpending) // 2001 + 800 + 514
+    }
+
+    @Test
+    fun testNullEndDateFallsBackToStartDate() {
+        val properties = buildJsonObject {
+            putJsonObject("Name") {
+                put("type", "title")
+                putJsonArray("title") {
+                    add(buildJsonObject { put("plain_text", "Dec '26") })
+                }
+            }
+            putJsonObject("Period") {
+                put("type", "date")
+                putJsonObject("date") {
+                    put("start", "2026-11-26")
+                    put("end", JsonNull)
+                }
+            }
+            putJsonObject("Created time") {
+                put("type", "created_time")
+                put("created_time", "2026-11-26T00:00:00.000Z")
+            }
+            putJsonObject("Salary") {
+                put("type", "number")
+                put("number", 5735.0)
+            }
+        }
+
+        val period = service.mapPageToSpendingPeriod("page_open", properties)
+        assertEquals(LocalDate(2026, 11, 26), period.startDate)
+        assertEquals(LocalDate(2026, 11, 26), period.endDate)
+        assertEquals(5735.0, period.totalIncome)
     }
 }

@@ -35,9 +35,13 @@ class WealthOsClient(
         return if (baseUrl.isBlank()) path else "$baseUrl$path"
     }
 
-    private fun HttpResponse.verifySuccess() {
+    private suspend fun HttpResponse.verifySuccess() {
         if (contentType()?.match(ContentType.Text.Html) == true) {
             throw CloudflareAuthException("Cloudflare Access authentication required")
+        }
+        if (!status.isSuccess()) {
+            val errorBody = bodyAsText().takeIf { it.isNotBlank() } ?: status.description
+            throw Exception("Request failed (${status.value}): $errorBody")
         }
     }
 
